@@ -2,7 +2,7 @@ import json
 import os
 import sys
 
-from get_goodreads_rss import fetch_current_book
+from get_current_book import fetch_current_book
 from render_display import render
 
 # What the screen is showing now, so an unchanged book doesn't refresh it

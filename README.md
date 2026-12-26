@@ -22,7 +22,7 @@ A Raspberry Pi e-ink display that shows your current (or most recently read) boo
 
 3. Run the fetch script:
    ```bash
-   python3 get_goodreads_rss.py
+   python3 get_current_book.py
    ```
 
 4. Run the display renderer (preview on desktop):
@@ -42,7 +42,7 @@ In the tall layout, `display.png` is saved sideways because that is how the scre
 
 ## How it works
 
-- `get_goodreads_rss.py` — reads your currently-reading shelf from the public Goodreads shelf widget, since Goodreads retired its RSS feeds in October 2026. Picks the book you started most recently. Falls back to your most recently finished book if the shelf is empty.
+- `get_current_book.py` — reads your currently-reading shelf from the public Goodreads shelf widget, since Goodreads retired its RSS feeds in October 2026. Picks the book you started most recently. Falls back to your most recently finished book if the shelf is empty.
 - `render_display.py` — takes a cover image, title, author, and label and produces a 400×300 grayscale image, in the wide or tall layout, ready for the Waveshare display.
 - `update_display.py` — orchestrator that runs the full pipeline end-to-end. It sends the picture to the screen when the Waveshare library is installed, and only when the book or a layout setting has changed since last time. Use `--force` to redraw anyway.
 
@@ -80,11 +80,12 @@ In the tall layout, `display.png` is saved sideways because that is how the scre
    venv/bin/python3 update_display.py
    ```
 
-6. Schedule with cron to check for a new book every morning at 5:
+6. Check for a new book every morning at 5. Run this once, from the project folder:
    ```bash
-   crontab -e
+   (crontab -l 2>/dev/null | grep -v update_display.py; echo "0 5 * * * cd $PWD && venv/bin/python3 update_display.py >> $HOME/eink-display.log 2>&1") | crontab -
    ```
-   Add (adjust path to match your username):
-   ```
-   0 5 * * * cd /home/pi/eink-goodreads-display && venv/bin/python3 update_display.py >> /home/pi/eink-display.log 2>&1
-   ```
+   It replaces any older schedule for this script and leaves your other cron jobs alone. The screen refreshes only when the book has changed, or when you change a layout setting.
+
+   - `crontab -l` shows the schedule. The time is in the Pi's own time zone, which `timedatectl` shows.
+   - `tail ~/eink-display.log` shows what the last runs did.
+   - `venv/bin/python3 update_display.py --force` redraws the screen right away.
