@@ -44,7 +44,7 @@ In the tall layout, `display.png` is saved sideways because that is how the scre
 
 - `get_goodreads_rss.py` — reads your currently-reading shelf from the public Goodreads shelf widget, since Goodreads retired its RSS feeds in October 2026. Picks the book you started most recently. Falls back to your most recently finished book if the shelf is empty.
 - `render_display.py` — takes a cover image, title, author, and label and produces a 400×300 grayscale image, in the wide or tall layout, ready for the Waveshare display.
-- `update_display.py` — orchestrator that runs the full pipeline end-to-end.
+- `update_display.py` — orchestrator that runs the full pipeline end-to-end. It sends the picture to the screen when the Waveshare library is installed, and only when the book or a layout setting has changed since last time. Use `--force` to redraw anyway.
 
 ## Deployment on Raspberry Pi
 
@@ -74,19 +74,17 @@ In the tall layout, `display.png` is saved sideways because that is how the scre
    cp -r ~/e-Paper/RaspberryPi_JetsonNano/python/lib/waveshare_epd ~/eink-goodreads-display/
    ```
 
-5. Enable the Waveshare driver in `update_display.py` by uncommenting the driver block.
-
-6. Run the full pipeline manually to verify:
+5. Run the full pipeline manually to verify:
    ```bash
    cd ~/eink-goodreads-display
    venv/bin/python3 update_display.py
    ```
 
-7. Schedule with cron to refresh hourly:
+6. Schedule with cron to check for a new book every morning at 5:
    ```bash
    crontab -e
    ```
    Add (adjust path to match your username):
    ```
-   0 * * * * cd /home/pi/eink-goodreads-display && venv/bin/python3 update_display.py >> /home/pi/eink-display.log 2>&1
+   0 5 * * * cd /home/pi/eink-goodreads-display && venv/bin/python3 update_display.py >> /home/pi/eink-display.log 2>&1
    ```

@@ -3,3 +3,4 @@
 *.png
 CLAUDE.md
 __pycache__/
+last_shown.json
