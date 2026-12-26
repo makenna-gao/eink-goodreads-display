@@ -80,11 +80,11 @@ In the tall layout, `display.png` is saved sideways because that is how the scre
    venv/bin/python3 update_display.py
    ```
 
-6. Check for a new book every morning at 5. Run this once, from the project folder:
+6. Check for a new book and redraw the screen every morning at 5. Run this once, from the project folder:
    ```bash
-   (crontab -l 2>/dev/null | grep -v update_display.py; echo "0 5 * * * cd $PWD && venv/bin/python3 update_display.py >> $HOME/eink-display.log 2>&1") | crontab -
+   (crontab -l 2>/dev/null | grep -v update_display.py; echo "0 5 * * * cd $PWD && venv/bin/python3 update_display.py --force >> $HOME/eink-display.log 2>&1") | crontab -
    ```
-   It replaces any older schedule for this script and leaves your other cron jobs alone. The screen refreshes only when the book has changed, or when you change a layout setting.
+   It replaces any older schedule for this script and leaves your other cron jobs alone. `--force` redraws the screen even when the book is the same, because Waveshare advises a refresh at least every 24 hours to avoid burn-in. Without it, the screen refreshes only when the book or a layout setting has changed.
 
    - `crontab -l` shows the schedule. The time is in the Pi's own time zone, which `timedatectl` shows.
    - `tail ~/eink-display.log` shows what the last runs did.
