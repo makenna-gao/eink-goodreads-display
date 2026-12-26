@@ -32,15 +32,20 @@ def fetch_current_book():
     book = feed.entries[0]
     label = "Reading" if currently_reading else "Recently read"
 
-    img_response = requests.get(book.book_large_image_url, headers=HEADERS, timeout=10)
-    img_response.raise_for_status()
-    with open("cover.jpg", "wb") as f:
-        f.write(img_response.content)
+    # Goodreads links to a small "nophoto" placeholder when a book has no cover
+    cover_url = book.book_large_image_url
+    cover_path = None
+    if cover_url and "nophoto" not in cover_url:
+        img_response = requests.get(cover_url, headers=HEADERS, timeout=10)
+        img_response.raise_for_status()
+        cover_path = "cover.jpg"
+        with open(cover_path, "wb") as f:
+            f.write(img_response.content)
 
     return {
         "title": book.title,
         "author": book.author_name,
-        "cover_path": "cover.jpg",
+        "cover_path": cover_path,
         "label": label,
     }
 

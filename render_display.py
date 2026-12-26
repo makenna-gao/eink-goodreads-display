@@ -1,5 +1,8 @@
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+from dotenv import load_dotenv
 import os
+
+load_dotenv()
 
 DISPLAY_WIDTH = 400
 DISPLAY_HEIGHT = 300
@@ -55,7 +58,8 @@ def _wrap_text(draw, text, font, max_width):
     return lines
 
 
-def render(cover_path, title, author, label, output_path="display.png"):
+def _render_wide(cover_path, title, author, label):
+    """Landscape layout: cover on the left, title and author on the right."""
     canvas = Image.new("L", (DISPLAY_WIDTH, DISPLAY_HEIGHT), 255)
     draw = ImageDraw.Draw(canvas)
 
@@ -63,13 +67,14 @@ def render(cover_path, title, author, label, output_path="display.png"):
     cover_area_w = COVER_PANEL_WIDTH - PADDING * 2
     cover_area_h = DISPLAY_HEIGHT - PADDING * 2
 
-    cover = Image.open(cover_path).convert("L")
-    cover.thumbnail((cover_area_w, cover_area_h), Image.LANCZOS)
-    cover = _dither_cover(cover)  # dither before pasting, not the whole canvas
+    if cover_path:
+        cover = Image.open(cover_path).convert("L")
+        cover.thumbnail((cover_area_w, cover_area_h), Image.LANCZOS)
+        cover = _dither_cover(cover)  # dither before pasting, not the whole canvas
 
-    cx = PADDING + (cover_area_w - cover.width) // 2
-    cy = PADDING + (cover_area_h - cover.height) // 2
-    canvas.paste(cover, (cx, cy))
+        cx = PADDING + (cover_area_w - cover.width) // 2
+        cy = PADDING + (cover_area_h - cover.height) // 2
+        canvas.paste(cover, (cx, cy))
 
     # Divider — uses exact palette value 170 so it stays crisp
     draw.line(
@@ -102,6 +107,63 @@ def render(cover_path, title, author, label, output_path="display.png"):
     # bg=255, cover dithered above, divider=170, label=170, title=0, author=85
     # This satisfies Waveshare getbuffer_4Gray() expectations.
     assert canvas.mode == "L"
+    return canvas
+
+
+def _render_tall(cover_path, title, author):
+    """Portrait layout: the cover fills the whole screen, cropped evenly to fit."""
+    # Portrait, so the screen's width and height swap places
+    size = (DISPLAY_HEIGHT, DISPLAY_WIDTH)
+
+    if cover_path:
+        cover = Image.open(cover_path).convert("L")
+        return _dither_cover(ImageOps.fit(cover, size, Image.LANCZOS))
+
+    # Goodreads has no art for this book, so show the title and author instead
+    canvas = Image.new("L", size, 255)
+    draw = ImageDraw.Draw(canvas)
+    center_x = size[0] // 2
+    text_max_w = size[0] - PADDING * 4
+
+    draw.rectangle(
+        [PADDING, PADDING, size[0] - PADDING - 1, size[1] - PADDING - 1], outline=0, width=2
+    )
+
+    y = 110
+    title_font = _load_font(30)
+    for line in _wrap_text(draw, title, title_font, text_max_w):
+        draw.text((center_x, y), line, font=title_font, fill=0, anchor="mm")
+        y += 40
+
+    y += 15
+
+    author_font = _load_font(18)
+    for line in _wrap_text(draw, author, author_font, text_max_w):
+        draw.text((center_x, y), line, font=author_font, fill=85, anchor="mm")
+        y += 25
+
+    return canvas
+
+
+def render(cover_path, title, author, label, output_path="display.png", preview_path="preview.png"):
+    layout = os.getenv("DISPLAY_LAYOUT", "wide").strip().lower()
+
+    if layout == "tall":
+        canvas = _render_tall(cover_path, title, author)
+        canvas.save(preview_path)
+        print(f"Saved: {preview_path} (upright, for looking at)")
+
+        # Turn the picture sideways here instead of handing the driver a tall one:
+        # Waveshare's getbuffer_4Gray() mirrors 300x400 images.
+        top_edge = os.getenv("DISPLAY_TOP_EDGE", "left").strip().lower()
+        if top_edge not in ("left", "right"):
+            raise ValueError(f"DISPLAY_TOP_EDGE must be left or right, not {top_edge!r}")
+        canvas = canvas.rotate(90 if top_edge == "left" else 270, expand=True)
+    elif layout == "wide":
+        canvas = _render_wide(cover_path, title, author, label)
+    else:
+        raise ValueError(f"DISPLAY_LAYOUT must be wide or tall, not {layout!r}")
+
     canvas.save(output_path)
     print(f"Saved: {output_path}")
     return canvas

@@ -30,10 +30,20 @@ A Raspberry Pi e-ink display that shows your current (or most recently read) boo
    python3 render_display.py
    ```
 
+## Layouts
+
+Set these in `.env`:
+
+- `DISPLAY_LAYOUT=wide` (the default) shows the cover on the left, with the title and author on the right.
+- `DISPLAY_LAYOUT=tall` is for a screen that stands upright. The cover fills all 300×400 pixels, with no border or text. It is scaled to fit and the overhang is cropped evenly from both sides, never stretched. A typical 2:3 cover loses about 5.5% at the top and at the bottom. If Goodreads has no cover for a book, the title and author are shown instead.
+- `DISPLAY_TOP_EDGE=left` or `right` picks which side of the screen points up in the tall layout. "Left" is the left side when the screen lies wide, the right way up. If the picture is upside down, use the other one.
+
+In the tall layout, `display.png` is saved sideways because that is how the screen reads it. Open `preview.png` to see the picture upright.
+
 ## How it works
 
 - `get_goodreads_rss.py` — fetches your currently-reading shelf via Goodreads RSS. Falls back to your most recently finished book if the shelf is empty.
-- `render_display.py` — takes a cover image, title, author, and label and produces a 400×300 grayscale image ready for the Waveshare display.
+- `render_display.py` — takes a cover image, title, author, and label and produces a 400×300 grayscale image, in the wide or tall layout, ready for the Waveshare display.
 - `update_display.py` — orchestrator that runs the full pipeline end-to-end.
 
 ## Deployment on Raspberry Pi
