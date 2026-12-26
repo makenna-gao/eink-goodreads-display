@@ -42,7 +42,7 @@ In the tall layout, `display.png` is saved sideways because that is how the scre
 
 ## How it works
 
-- `get_goodreads_rss.py` — fetches your currently-reading shelf via Goodreads RSS. Falls back to your most recently finished book if the shelf is empty.
+- `get_goodreads_rss.py` — reads your currently-reading shelf from the public Goodreads shelf widget, since Goodreads retired its RSS feeds in October 2026. Picks the book you started most recently. Falls back to your most recently finished book if the shelf is empty.
 - `render_display.py` — takes a cover image, title, author, and label and produces a 400×300 grayscale image, in the wide or tall layout, ready for the Waveshare display.
 - `update_display.py` — orchestrator that runs the full pipeline end-to-end.
 
