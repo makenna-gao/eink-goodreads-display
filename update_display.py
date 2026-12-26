@@ -1,12 +1,18 @@
 import json
 import os
 import sys
+from datetime import datetime
 
 from get_current_book import fetch_current_book
 from render_display import render
 
 # What the screen is showing now, so an unchanged book doesn't refresh it
 LAST_SHOWN_PATH = "last_shown.json"
+
+
+def _log(message):
+    """Print a result line with the date and time, so the cron log shows when it ran."""
+    print(f"{datetime.now():%Y-%m-%d %H:%M:%S} {message}")
 
 
 def _load_last_shown():
@@ -46,7 +52,7 @@ def main():
     try:
         book = fetch_current_book()
         if not book:
-            print("No book data found.")
+            _log("No book data found.")
             sys.exit(0)
 
         # The layout settings count too, so changing one redraws the screen
@@ -58,7 +64,7 @@ def main():
             "top_edge": os.getenv("DISPLAY_TOP_EDGE", "left"),
         }
         if not force and shown == _load_last_shown():
-            print(f"No change: still {book['title']}. Screen left alone.")
+            _log(f"No change: still {book['title']}. Screen left alone.")
             return
 
         render(
@@ -70,12 +76,12 @@ def main():
 
         if _show_on_screen():
             _save_last_shown(shown)
-            print(f"Screen updated: {book['title']}")
+            _log(f"Screen updated: {book['title']}")
         else:
-            print("No Waveshare library here, so only the picture files were made.")
+            _log("No Waveshare library here, so only the picture files were made.")
 
     except Exception as e:
-        print(f"Error updating display: {e}")
+        _log(f"Error updating display: {e}")
         sys.exit(1)
 
 
